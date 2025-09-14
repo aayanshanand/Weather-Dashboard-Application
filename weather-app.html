@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WeatherScope - Real-time Weather & Air Quality</title>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: background 1s ease-in-out;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            color: white;
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+        }
+
+        .header p {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1.125rem;
+        }
+
+        .search-container {
+            max-width: 28rem;
+            margin: 0 auto 2rem auto;
+        }
+
+        .search-form {
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 0.75rem 2.5rem 0.75rem 2.5rem;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 0.75rem;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .search-input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .search-input:focus {
+            ring: 2px solid rgba(255, 255, 255, 0.5);
+            border-color: transparent;
+        }
+
+        .search-input:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .search-icon-left {
+            position: absolute;
+            left: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: rgba(255, 255, 255, 0.6);
+            pointer-events: none;
+        }
+
+        .search-icon-right {
+            position: absolute;
+            right: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: white;
+            cursor: pointer;
+            transition: color 0.2s ease;
+        }
+
+        .search-icon-right:hover {
+            color: rgba(59, 130, 246, 0.8);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 3rem 0;
+        }
+
+        .loading-spinner {
+            width: 2rem;
+            height: 2rem;
+            margin: 0 auto 1rem auto;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .loading p {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .error {
+            background: rgba(239, 68, 68, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .error-content {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: rgba(252, 165, 165, 1);
+        }
+
+        .error h3 {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .error p {
+            font-size: 0.875rem;
+        }
+
+        .weather-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+            max-width: 6rem;
+            margin: 0 auto;
+        }
+
+        @media (min-width: 1024px) {
+            .weather-grid {
+                grid-template-columns: 1fr 1fr;
+                max-width: 72rem;
+            }
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+
+        .weather-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1.5rem;
+        }
+
+        .weather-location h2 {
+            color: white;
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 0.25rem;
+        }
+
+        .weather-location .region {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .weather-location .time {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+
+        .weather-icon {
+            width: 4rem;
+            height: 4rem;
+        }
+
+        .temperature-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .temp-main {
+            text-align: center;
+        }
+
+        .temp-main .temp {
+            color: white;
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 0.25rem;
+        }
+
+        .temp-main .condition {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .temp-secondary {
+            text-align: center;
+        }
+
+        .temp-secondary .temp {
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .temp-secondary .feels-like {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .weather-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        @media (min-width: 768px) {
+            .weather-details {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .detail-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .detail-item .label {
+            font-size: 0.875rem;
+        }
+
+        .detail-item .value {
+            font-weight: 600;
+        }
+
+        .air-quality-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .air-quality-header h3 {
+            color: white;
+            font-size: 1.25rem;
+            font-weight: bold;
+        }
+
+        .aqi-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .aqi-card {
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .aqi-card.good {
+            background: rgba(34, 197, 94, 0.2);
+        }
+
+        .aqi-card.moderate {
+            background: rgba(234, 179, 8, 0.2);
+        }
+
+        .aqi-card.unhealthy-sensitive {
+            background: rgba(249, 115, 22, 0.2);
+        }
+
+        .aqi-card.unhealthy {
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        .aqi-card.very-unhealthy {
+            background: rgba(220, 38, 38, 0.2);
+        }
+
+        .aqi-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .aqi-header .agency {
+            color: white;
+            font-weight: 600;
+        }
+
+        .aqi-status {
+            font-size: 0.875rem;
+        }
+
+        .aqi-status.good {
+            color: rgba(134, 239, 172, 1);
+        }
+
+        .aqi-status.moderate {
+            color: rgba(253, 224, 71, 1);
+        }
+
+        .aqi-status.unhealthy-sensitive {
+            color: rgba(251, 191, 36, 1);
+        }
+
+        .aqi-status.unhealthy {
+            color: rgba(252, 165, 165, 1);
+        }
+
+        .aqi-status.very-unhealthy {
+            color: rgba(248, 113, 113, 1);
+        }
+
+        .aqi-value {
+            color: white;
+            font-size: 1.125rem;
+            font-weight: bold;
+        }
+
+        .pollutants-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+        }
+
+        @media (min-width: 768px) {
+            .pollutants-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .pollutant-item {
+            text-align: center;
+            padding: 0.5rem;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 0.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .pollutant-item .name {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.75rem;
+        }
+
+        .pollutant-item .value {
+            color: white;
+            font-weight: 600;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 3rem;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Background gradients for different weather conditions */
+        .bg-sunny {
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 50%, #dc2626 100%);
+        }
+
+        .bg-cloudy {
+            background: linear-gradient(135deg, #9ca3af 0%, #6b7280 50%, #374151 100%);
+        }
+
+        .bg-rainy {
+            background: linear-gradient(135deg, #6b7280 0%, #1e40af 50%, #1e3a8a 100%);
+        }
+
+        .bg-snowy {
+            background: linear-gradient(135deg, #d1d5db 0%, #60a5fa 50%, #2563eb 100%);
+        }
+
+        .bg-night {
+            background: linear-gradient(135deg, #312e81 0%, #7c3aed 50%, #1e40af 100%);
+        }
+
+        .bg-default {
+            background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 50%, #1e40af 100%);
+        }
+    </style>
+</head>
+<body id="app-body" class="bg-default">
+    <div class="container">
+        <div class="header">
+            <h1>
+                <i data-lucide="cloud-sun"></i>
+                WeatherScope
+            </h1>
+            <p>Real-time weather and air quality information</p>
+        </div>
+
+        <div class="search-container">
+            <form class="search-form" id="search-form">
+                <i data-lucide="map-pin" class="search-icon-left"></i>
+                <input 
+                    type="text" 
+                    id="search-input"
+                    class="search-input"
+                    placeholder="Search city, zip code, or coordinates..."
+                    required
+                >
+                <button type="submit" class="search-icon-right">
+                    <i data-lucide="search" id="search-icon"></i>
+                </button>
+            </form>
+        </div>
+
+        <div id="loading" class="loading hidden">
+            <div class="loading-spinner">
+                <i data-lucide="loader-2"></i>
+            </div>
+            <p>Loading weather data...</p>
+        </div>
+
+        <div id="error" class="error hidden">
+            <div class="error-content">
+                <i data-lucide="alert-circle"></i>
+                <div>
+                    <h3>Error</h3>
+                    <p id="error-message"></p>
+                </div>
+            </div>
+        </div>
+
+        <div id="weather-content" class="weather-grid hidden">
+            <div class="card">
+                <div class="weather-header">
+                    <div class="weather-location">
+                        <h2 id="location-name"></h2>
+                        <p class="region" id="location-region"></p>
+                        <p class="time" id="location-time"></p>
+                    </div>
+                    <img id="weather-icon" class="weather-icon" src="" alt="">
+                </div>
+
+                <div class="temperature-grid">
+                    <div class="temp-main">
+                        <div class="temp" id="temp-celsius"></div>
+                        <div class="condition" id="weather-condition"></div>
+                    </div>
+                    <div class="temp-secondary">
+                        <div class="temp" id="temp-fahrenheit"></div>
+                        <div class="feels-like" id="feels-like"></div>
+                    </div>
+                </div>
+
+                <div class="weather-details" id="weather-details">
+                    <!-- Weather details will be populated here -->
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="air-quality-header">
+                    <i data-lucide="leaf"></i>
+                    <h3>Air Quality</h3>
+                </div>
+
+                <div class="aqi-grid">
+                    <div id="epa-aqi" class="aqi-card">
+                        <div class="aqi-header">
+                            <i data-lucide="check-circle" id="epa-icon"></i>
+                            <span class="agency">US EPA</span>
+                        </div>
+                        <div id="epa-status" class="aqi-status"></div>
+                        <div id="epa-value" class="aqi-value"></div>
+                    </div>
+
+                    <div id="defra-aqi" class="aqi-card">
+                        <div class="aqi-header">
+                            <i data-lucide="check-circle" id="defra-icon"></i>
+                            <span class="agency">UK DEFRA</span>
+                        </div>
+                        <div id="defra-status" class="aqi-status"></div>
+                        <div id="defra-value" class="aqi-value"></div>
+                    </div>
+                </div>
+
+                <div class="pollutants-grid" id="pollutants-grid">
+                    <!-- Pollutants will be populated here -->
+                </div>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <p>Weather data provided by WeatherAPI.com</p>
+        </footer>
+    </div>
+
+    <script>
+        // Weather API configuration
+        const API_KEY = '8655c019c4a74fef931124857251708';
+        const BASE_URL = 'https://api.weatherapi.com/v1';
+
+        // DOM elements
+        const searchForm = document.getElementById('search-form');
+        const searchInput = document.getElementById('search-input');
+        const searchIcon = document.getElementById('search-icon');
+        const loading = document.getElementById('loading');
+        const error = document.getElementById('error');
+        const errorMessage = document.getElementById('error-message');
+        const weatherContent = document.getElementById('weather-content');
+        const appBody = document.getElementById('app-body');
+
+        // Weather data elements
+        const locationName = document.getElementById('location-name');
+        const locationRegion = document.getElementById('location-region');
+        const locationTime = document.getElementById('location-time');
+        const weatherIcon = document.getElementById('weather-icon');
+        const tempCelsius = document.getElementById('temp-celsius');
+        const tempFahrenheit = document.getElementById('temp-fahrenheit');
+        const weatherCondition = document.getElementById('weather-condition');
+        const feelsLike = document.getElementById('feels-like');
+        const weatherDetails = document.getElementById('weather-details');
+
+        // Air quality elements
+        const epaAqi = document.getElementById('epa-aqi');
+        const epaIcon = document.getElementById('epa-icon');
+        const epaStatus = document.getElementById('epa-status');
+        const epaValue = document.getElementById('epa-value');
+        const defraAqi = document.getElementById('defra-aqi');
+        const defraIcon = document.getElementById('defra-icon');
+        const defraStatus = document.getElementById('defra-status');
+        const defraValue = document.getElementById('defra-value');
+        const pollutantsGrid = document.getElementById('pollutants-grid');
+
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Fetch weather data
+        async function fetchWeatherData(query) {
+            const response = await fetch(
+                `${BASE_URL}/current.json?key=${API_KEY}&q=${encodeURIComponent(query)}&aqi=yes`
+            );
+            
+            if (!response.ok) {
+                throw new Error('Failed to fetch weather data');
+            }
+            
+            return response.json();
+        }
+
+        // Get AQI status
+        function getAQIStatus(index) {
+            if (index <= 2) return { text: 'Good', className: 'good', icon: 'check-circle' };
+            if (index <= 4) return { text: 'Moderate', className: 'moderate', icon: 'alert-triangle' };
+            if (index <= 6) return { text: 'Unhealthy for Sensitive', className: 'unhealthy-sensitive', icon: 'alert-triangle' };
+            if (index <= 9) return { text: 'Unhealthy', className: 'unhealthy', icon: 'x-circle' };
+            return { text: 'Very Unhealthy', className: 'very-unhealthy', icon: 'x-circle' };
+        }
+
+        // Get background gradient based on weather
+        function getBackgroundClass(weatherData) {
+            if (!weatherData) return 'bg-default';
+            
+            const condition = weatherData.current.condition.code;
+            const isDay = weatherData.current.is_day;
+            
+            if (!isDay) {
+                return 'bg-night';
+            }
+            
+            // Sunny
+            if (condition === 1000) return 'bg-sunny';
+            // Cloudy
+            if (condition >= 1003 && condition <= 1009) return 'bg-cloudy';
+            // Rain
+            if (condition >= 1063 && condition <= 1201) return 'bg-rainy';
+            // Snow
+            if (condition >= 1210 && condition <= 1282) return 'bg-snowy';
+            
+            return 'bg-default';
+        }
+
+        // Update weather display
+        function updateWeatherDisplay(data) {
+            const { location, current } = data;
+
+            // Update location info
+            locationName.textContent = location.name;
+            locationRegion.textContent = `${location.region}, ${location.country}`;
+            
+            const localTime = new Date(location.localtime);
+            locationTime.textContent = localTime.toLocaleDateString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            // Update weather icon
+            weatherIcon.src = `https:${current.condition.icon}`;
+            weatherIcon.alt = current.condition.text;
+
+            // Update temperatures
+            tempCelsius.textContent = `${Math.round(current.temp_c)}°C`;
+            tempFahrenheit.textContent = `${Math.round(current.temp_f)}°F`;
+            weatherCondition.textContent = current.condition.text;
+            feelsLike.textContent = `Feels like ${Math.round(current.feelslike_c)}°C`;
+
+            // Update weather details
+            const details = [
+                { icon: 'wind', label: 'Wind', value: `${current.wind_kph} km/h ${current.wind_dir}` },
+                { icon: 'droplets', label: 'Humidity', value: `${current.humidity}%` },
+                { icon: 'eye', label: 'Visibility', value: `${current.vis_km} km` },
+                { icon: 'gauge', label: 'Pressure', value: `${current.pressure_mb} mb` },
+                { icon: 'sun', label: 'UV Index', value: current.uv },
+                { icon: 'cloud', label: 'Cloud Cover', value: `${current.cloud}%` }
+            ];
+
+            weatherDetails.innerHTML = details.map(detail => `
+                <div class="detail-item">
+                    <i data-lucide="${detail.icon}"></i>
+                    <div>
+                        <div class="label">${detail.label}</div>
+                        <div class="value">${detail.value}</div>
+                    </div>
+                </div>
+            `).join('');
+
+            // Update air quality
+            const epaAqiStatus = getAQIStatus(current.air_quality['us-epa-index']);
+            const defraAqiStatus = getAQIStatus(current.air_quality['gb-defra-index']);
+
+            // EPA AQI
+            epaAqi.className = `aqi-card ${epaAqiStatus.className}`;
+            epaIcon.setAttribute('data-lucide', epaAqiStatus.icon);
+            epaStatus.textContent = epaAqiStatus.text;
+            epaStatus.className = `aqi-status ${epaAqiStatus.className}`;
+            epaValue.textContent = current.air_quality['us-epa-index'];
+
+            // DEFRA AQI
+            defraAqi.className = `aqi-card ${defraAqiStatus.className}`;
+            defraIcon.setAttribute('data-lucide', defraAqiStatus.icon);
+            defraStatus.textContent = defraAqiStatus.text;
+            defraStatus.className = `aqi-status ${defraAqiStatus.className}`;
+            defraValue.textContent = current.air_quality['gb-defra-index'];
+
+            // Update pollutants
+            const pollutants = [
+                { name: 'CO', value: current.air_quality.co.toFixed(1) },
+                { name: 'NO₂', value: current.air_quality.no2.toFixed(1) },
+                { name: 'O₃', value: current.air_quality.o3.toFixed(1) },
+                { name: 'SO₂', value: current.air_quality.so2.toFixed(1) },
+                { name: 'PM2.5', value: current.air_quality.pm2_5.toFixed(1) },
+                { name: 'PM10', value: current.air_quality.pm10.toFixed(1) }
+            ];
+
+            pollutantsGrid.innerHTML = pollutants.map(pollutant => `
+                <div class="pollutant-item">
+                    <div class="name">${pollutant.name}</div>
+                    <div class="value">${pollutant.value}</div>
+                </div>
+            `).join('');
+
+            // Update background
+            appBody.className = getBackgroundClass(data);
+
+            // Reinitialize Lucide icons
+            lucide.createIcons();
+        }
+
+        // Show loading state
+        function showLoading() {
+            loading.classList.remove('hidden');
+            error.classList.add('hidden');
+            weatherContent.classList.add('hidden');
+            searchInput.disabled = true;
+        }
+
+        // Show error state
+        function showError(message) {
+            loading.classList.add('hidden');
+            error.classList.remove('hidden');
+            weatherContent.classList.add('hidden');
+            errorMessage.textContent = message;
+            searchInput.disabled = false;
+        }
+
+        // Show weather content
+        function showWeatherContent() {
+            loading.classList.add('hidden');
+            error.classList.add('hidden');
+            weatherContent.classList.remove('hidden');
+            searchInput.disabled = false;
+        }
+
+        // Handle search
+        async function handleSearch(query) {
+            showLoading();
+            
+            try {
+                const data = await fetchWeatherData(query);
+                updateWeatherDisplay(data);
+                showWeatherContent();
+            } catch (err) {
+                showError(err.message || 'Failed to fetch weather data. Please check the location and try again.');
+            }
+        }
+
+        // Event listeners
+        searchForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const query = searchInput.value.trim();
+            if (query) {
+                handleSearch(query);
+            }
+        });
+
+        // Load default location on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            handleSearch('London');
+        });
+    </script>
+</body>
+</html>
